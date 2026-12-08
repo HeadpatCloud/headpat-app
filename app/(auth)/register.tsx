@@ -140,7 +140,7 @@ export default function Register() {
 									autoCapitalize="none"
 									autoComplete="email"
 									keyboardType="email-address"
-									textContentType="emailAddress"
+									textContentType="username"
 									editable={!busy}
 									accessibilityLabel={t("auth.register.emailA11y")}
 								/>

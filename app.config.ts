@@ -52,6 +52,9 @@ const buildConfig = ({ config }: ConfigContext): ExpoConfig => ({
 			"applinks:headpat.place",
 			"applinks:headpat.space",
 			"applinks:headpat.dev",
+			// Lets password managers (iCloud Keychain, Bitwarden) offer the
+			// headpat.place logins. Needs webcredentials in headpat.place's AASA.
+			"webcredentials:headpat.place",
 		],
 		appleTeamId: "S243K37R5M",
 	},
