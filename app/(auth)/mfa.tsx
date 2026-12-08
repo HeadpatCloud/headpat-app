@@ -1,10 +1,17 @@
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import {
 	AccessibilityInfo,
 	Platform,
-	Pressable,
 	StyleSheet,
+	TextInput,
+	type TextInputInstance,
 	View,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -17,12 +24,10 @@ import Animated, {
 	withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GlowBackdrop } from "@/components/brand/glow-backdrop";
 import { SuccessPulse } from "@/components/brand/success-pulse";
 import { Button } from "@/components/ui/button";
-import { Gradient } from "@/components/ui/gradient";
+import { GlowShadow } from "@/components/ui/gradient";
 import { GradientText } from "@/components/ui/gradient-text";
-import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { twoFactor } from "@/lib/auth-client";
 import { useI18n } from "@/lib/i18n/provider";
@@ -32,6 +37,15 @@ import { humanizeError } from "@/lib/orpc-error";
 import { useTheme } from "@/lib/theme/provider";
 
 const CELLS = [0, 1, 2, 3, 4, 5];
+
+const styles = StyleSheet.create({
+	hiddenInput: {
+		...StyleSheet.absoluteFill,
+		color: "transparent",
+		backgroundColor: "transparent",
+		fontSize: 1,
+	},
+});
 
 function OtpCell({
 	digit,
@@ -64,33 +78,20 @@ function OtpCell({
 
 	const borderColor = error
 		? colors.destructive
-		: filled
+		: active || filled
 			? colors.primary
-			: colors.border;
+			: colors.input;
 
 	return (
 		<Animated.View
-			style={popStyle}
-			className="h-13 w-12 items-center justify-center rounded-lg border-2"
+			style={[
+				popStyle,
+				{ borderColor },
+				active && !error ? GlowShadow(colors.ring) : null,
+			]}
+			className="bg-card h-16 flex-1 items-center justify-center rounded-2xl border-2"
 		>
-			<View
-				className="absolute inset-0 rounded-lg border-2"
-				style={{ borderColor }}
-				pointerEvents="none"
-			/>
-			{active && !error ? (
-				<Gradient
-					className="absolute inset-0 rounded-lg"
-					style={StyleSheet.absoluteFill}
-					borderRadius={8}
-					opacity={0.9}
-				>
-					<View className="bg-background absolute inset-[2px] rounded-md" />
-				</Gradient>
-			) : null}
-			<Text variant="h2" className="text-foreground">
-				{digit}
-			</Text>
+			<Text variant="h1">{digit}</Text>
 		</Animated.View>
 	);
 }
@@ -100,36 +101,38 @@ function OtpCells({
 	error,
 	reduced,
 	shake,
-	onPress,
+	children,
 }: {
 	code: string;
 	error: boolean;
 	reduced: boolean;
 	shake: SharedValue<number>;
-	onPress: () => void;
+	children: ReactNode;
 }) {
 	const shakeStyle = useAnimatedStyle(() => ({
 		transform: [{ translateX: shake.value }],
 	}));
 
 	return (
-		<Pressable onPress={onPress} accessibilityRole="none">
-			<View className="items-center">
-				<GlowBackdrop size={220} />
-				<Animated.View className="flex-row gap-2" style={shakeStyle}>
-					{CELLS.map((i) => (
-						<OtpCell
-							key={i}
-							digit={code[i] ?? ""}
-							filled={i < code.length}
-							active={i === code.length && code.length < 6}
-							error={error}
-							reduced={reduced}
-						/>
-					))}
-				</Animated.View>
-			</View>
-		</Pressable>
+		<View className="w-full max-w-sm self-center">
+			<Animated.View
+				className="flex-row gap-2"
+				style={shakeStyle}
+				pointerEvents="none"
+			>
+				{CELLS.map((i) => (
+					<OtpCell
+						key={i}
+						digit={code[i] ?? ""}
+						filled={i < code.length}
+						active={i === code.length && code.length < 6}
+						error={error}
+						reduced={reduced}
+					/>
+				))}
+			</Animated.View>
+			{children}
+		</View>
 	);
 }
 
@@ -141,7 +144,7 @@ export default function Mfa() {
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [done, setDone] = useState(false);
-	const inputRef = useRef<import("react-native").TextInputInstance>(null);
+	const inputRef = useRef<TextInputInstance>(null);
 	const submittingRef = useRef(false);
 	const shake = useSharedValue(0);
 
@@ -236,23 +239,26 @@ export default function Mfa() {
 						error={hasError}
 						reduced={reduced}
 						shake={shake}
-						onPress={() => inputRef.current?.focus()}
-					/>
+					>
+						{/* The real input lies invisibly over the cells, so a tap focuses it,
+						a long press offers Paste and autofill sees an on-screen field. It
+						hides by text colour: iOS sends no touches to an opacity-0 view. */}
+						<TextInput
+							ref={inputRef}
+							value={code}
+							onChangeText={onChangeText}
+							keyboardType="number-pad"
+							textContentType="oneTimeCode"
+							autoComplete="one-time-code"
+							editable={!busy}
+							caretHidden
+							selectionColor="transparent"
+							underlineColorAndroid="transparent"
+							accessibilityLabel={t("auth.mfa.codeA11y")}
+							style={styles.hiddenInput}
+						/>
+					</OtpCells>
 				)}
-
-				<Input
-					ref={inputRef}
-					value={code}
-					onChangeText={onChangeText}
-					keyboardType="number-pad"
-					textContentType="oneTimeCode"
-					autoComplete="one-time-code"
-					editable={!busy && !done}
-					maxLength={6}
-					accessibilityLabel={t("auth.mfa.codeA11y")}
-					className="absolute h-px w-px opacity-0"
-					containerClassName="absolute"
-				/>
 
 				{error ? (
 					<Text
