@@ -1,8 +1,10 @@
 import { Stack } from "expo-router";
-import { HeaderBack } from "@/components/header-back";
 import { DETAIL_STACK_OPTIONS } from "@/components/header-controls";
 import { useI18n } from "@/lib/i18n/provider";
-import { useStackScreenOptions } from "@/lib/navigation/stack-options";
+import {
+	ROOT_BACK_OPTIONS,
+	useStackScreenOptions,
+} from "@/lib/navigation/stack-options";
 
 export default function CommunityLayout() {
 	const screenOptions = useStackScreenOptions(DETAIL_STACK_OPTIONS);
@@ -13,12 +15,12 @@ export default function CommunityLayout() {
 				name="index"
 				options={{
 					title: t("titles.communities"),
-					headerLeft: () => <HeaderBack />,
+					...ROOT_BACK_OPTIONS,
 				}}
 			/>
 			<Stack.Screen
 				name="[communityId]"
-				options={{ title: "", headerLeft: () => <HeaderBack /> }}
+				options={{ title: "", ...ROOT_BACK_OPTIONS }}
 			/>
 			<Stack.Screen name="new" options={{ title: "", presentation: "modal" }} />
 		</Stack>

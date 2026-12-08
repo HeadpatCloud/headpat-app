@@ -1,7 +1,9 @@
 import { Stack } from "expo-router";
-import { HeaderBack } from "@/components/header-back";
 import { DETAIL_STACK_OPTIONS } from "@/components/header-controls";
-import { useStackScreenOptions } from "@/lib/navigation/stack-options";
+import {
+	ROOT_BACK_OPTIONS,
+	useStackScreenOptions,
+} from "@/lib/navigation/stack-options";
 
 export default function AnnouncementsLayout() {
 	const screenOptions = useStackScreenOptions(DETAIL_STACK_OPTIONS);
@@ -11,12 +13,12 @@ export default function AnnouncementsLayout() {
 				name="index"
 				options={{
 					title: "",
-					headerLeft: () => <HeaderBack />,
+					...ROOT_BACK_OPTIONS,
 				}}
 			/>
 			<Stack.Screen
 				name="[announcementId]"
-				options={{ title: "", headerLeft: () => <HeaderBack /> }}
+				options={{ title: "", ...ROOT_BACK_OPTIONS }}
 			/>
 		</Stack>
 	);
